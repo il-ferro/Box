@@ -121,6 +121,16 @@ details.grp[open] summary::after{transform:rotate(90deg)}
 .card.slim .check{width:22px;height:22px}
 button.sm{padding:8px 10px;font-size:15px;flex:none}
 .qin{width:52px;flex:none;padding:8px 4px;text-align:center;font-size:15px}
+.crow{display:grid;grid-template-columns:1.6fr 1fr 1fr 32px;gap:6px;align-items:center;margin-bottom:6px}
+.crow input{padding:10px 8px;font-size:15px}.crow button{padding:6px 0}
+.chead{margin:10px 0 4px;font-size:12px;color:var(--muted)}
+.sum{display:flex;justify-content:space-between;gap:10px;font-size:14px}.sum b{font-variant-numeric:tabular-nums}
+.lbar{display:block;width:100%;height:5px;background:var(--card2);border-radius:3px;overflow:hidden;margin-top:6px}
+.lbar i{display:block;height:100%;background:var(--ok);border-radius:3px}
+.lbar.big{height:8px;margin:0 0 6px}
+.name.wrap{white-space:normal}
+button.lreset{background:var(--card);color:var(--bad)}
+button:disabled{opacity:.4}
 .offline{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px}
 .dot{width:8px;height:8px;border-radius:50%;background:var(--ok)}
 </style>
@@ -149,6 +159,11 @@ button.sm{padding:8px 10px;font-size:15px;flex:none}
   <section class="view" id="v-moto">
     <button class="acc" id="addMoto" style="width:100%;padding:14px;margin:6px 0 12px">+ Aggiungi moto</button>
     <div id="moto"></div>
+  </section>
+
+  <!-- LISTE -->
+  <section class="view" id="v-lists">
+    <div id="lists"></div>
   </section>
 
   <!-- MISCELA -->
@@ -192,6 +207,7 @@ button.sm{padding:8px 10px;font-size:15px;flex:none}
   <button data-v="stock" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-6 9 6v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M7 21v-8h10v8"/><path d="M7 17h10"/></svg>Magazzino</button>
   <button data-v="shop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.7 12.4a1 1 0 0 0 1 .8h9.6a1 1 0 0 0 1-.8L21 7H6"/></svg>Spesa<span class="badge" id="shopBadge" hidden></span></button>
   <button data-v="moto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="17" r="3"/><circle cx="19" cy="17" r="3"/><path d="M5 17l4-7h5l3 7"/><path d="M14 10l-2-4h-2"/><path d="M16 6h3l-2 4"/></svg>Moto<span class="badge" id="motoBadge" hidden></span></button>
+  <button data-v="lists"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3.5" width="14" height="18" rx="2"/><path d="M9 3.5h6v3H9z"/><path d="M8.5 11l1.5 1.5 3-3"/><path d="M8.5 16.5l1.5 1.5 3-3"/></svg>Liste</button>
   <button data-v="mix"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5s6 6.6 6 11a6 6 0 0 1-12 0c0-4.4 6-11 6-11z"/><path d="M9 15a3 3 0 0 0 3 3"/></svg>Miscela</button>
 </nav>
 
@@ -237,7 +253,7 @@ const CONDS = ['Buono', 'Usurato', 'Da riparare', 'Rotto', 'Da vendere'];
 
 function seed(){
   const it = (name, cat, unit, qty, min, buy, barMax, extra = {}) =>
-    ({id:uid(), name, cat, unit, qty, min, buy, barMax, model:'SX 125', yFrom:'', yTo:'', loc:'', code:'', note:'', ...extra});
+    ({id:uid(), name, cat, unit, qty, min, buy, barMax, compat:[{model:'SX 125', yFrom:'', yTo:''}], price:'', loc:'', code:'', note:'', ...extra});
   return {
     v:3,
     motos:[{
@@ -254,17 +270,17 @@ function seed(){
       log:[]
     }],
     items:[
-      it('Olio miscela 2T sintetico', 'olio', 'L', 1, 1, 1, 10, {model:'', note:'JASO FD', use:'mix'}),
-      it('Olio cambio 15W-50', 'olio', 'L', 1, 0.8, 1, 2, {model:'', note:'JASO MA2 · cambio = 0,8 L'}),
-      it('Liquido refrigerante', 'olio', 'L', 1, 1, 1, 2, {model:''}),
-      it('Liquido freni DOT 4', 'olio', 'L', 0.25, 0.25, 0.5, 1, {model:''}),
-      it('Olio frizione minerale', 'olio', 'L', 0.1, 0.1, 0.25, 0.5, {model:'', note:'Per frizione Brembo'}),
-      it('Olio forcella SAE 4', 'olio', 'L', 0, 0, 1, 2, {model:''}),
+      it('Olio miscela 2T sintetico', 'olio', 'L', 1, 1, 1, 10, {compat:[], note:'JASO FD', use:'mix'}),
+      it('Olio cambio 15W-50', 'olio', 'L', 1, 0.8, 1, 2, {compat:[], note:'JASO MA2 · cambio = 0,8 L'}),
+      it('Liquido refrigerante', 'olio', 'L', 1, 1, 1, 2, {compat:[]}),
+      it('Liquido freni DOT 4', 'olio', 'L', 0.25, 0.25, 0.5, 1, {compat:[]}),
+      it('Olio frizione minerale', 'olio', 'L', 0.1, 0.1, 0.25, 0.5, {compat:[], note:'Per frizione Brembo'}),
+      it('Olio forcella SAE 4', 'olio', 'L', 0, 0, 1, 2, {compat:[]}),
       it('Candela', 'candele', 'pz', 1, 1, 1, 0, {note:'Controlla il codice sul manuale'}),
-      it('Kit pistone', 'motore', 'pz', 0, 1, 1, 0, {yFrom:'2023', yTo:'2025'}),
+      it('Kit pistone', 'motore', 'pz', 0, 1, 1, 0, {compat:[{model:'SX 125', yFrom:'2023', yTo:'2025'}]}),
       it('Filtro aria', 'motore', 'pz', 1, 1, 1, 0),
-      it('Olio filtro aria', 'olio', 'pz', 1, 1, 1, 0, {model:''}),
-      it('Lubrificante catena', 'trasmissione', 'pz', 1, 1, 1, 0, {model:''})
+      it('Olio filtro aria', 'olio', 'pz', 1, 1, 1, 0, {compat:[]}),
+      it('Lubrificante catena', 'trasmissione', 'pz', 1, 1, 1, 0, {compat:[]})
     ],
     old:[], shop:[], orders:[], mixPct:2.5, mixL:0, lastBackup:null, smode:'cat', omode:'cat'
   };
@@ -323,11 +339,15 @@ function migrate(){
       it.model = m ? m.model : ''; it.yFrom = m ? (m.year || '') : ''; it.yTo = it.yFrom;
       delete it.moto;
     }
-    it.model ??= ''; it.yFrom ??= ''; it.yTo ??= '';
+    if (!Array.isArray(it.compat)){
+      it.compat = it.model ? [{model:it.model, yFrom:it.yFrom || '', yTo:it.yTo || ''}] : [];
+    }
+    delete it.model; delete it.yFrom; delete it.yTo;
+    if (it.price === undefined) it.price = '';
     if (it.barMax == null) it.barMax = it.unit === 'L' ? Math.max(1, Math.ceil(Math.max(+it.qty || 0, (+it.min || 0) * 2))) : 0;
     delete it.step;
     if (!CATS.some(c => c.id === it.cat)) it.cat = guessCat(it.name, it.unit);
-    if (it.cat === 'olio'){ it.model = ''; it.yFrom = ''; it.yTo = ''; }
+    if (it.cat === 'olio') it.compat = [];
   });
   S.old.forEach(p => {
     if (!p.cat || !PCATS.some(c => c.id === p.cat)) p.cat = guessCat(p.name, '') === 'olio' ? 'altro' : guessCat(p.name, '');
@@ -338,6 +358,8 @@ function migrate(){
     }
   });
   if (!S.mf || (S.mf !== 'tutte' && !S.motos.some(m => m.id === S.mf))) S.mf = 'tutte';
+  if (!Array.isArray(S.lists)) S.lists = seedLists();
+  S.lists.forEach(l => { l.items ||= []; l.items.forEach(i => { i.id ||= uid(); }); });
   S.v = 3;
 }
 function saveLocal(){
@@ -355,6 +377,8 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const r2 = n => Math.round((+n || 0) * 100) / 100;
 const fmtN = n => r2(n).toLocaleString('it-IT', {maximumFractionDigits:2});
 const fmt = (n, u) => fmtN(n) + (u === 'L' ? ' L' : ' pz');
+const fmtE = n => '€ ' + (+n || 0).toLocaleString('it-IT', {minimumFractionDigits:2, maximumFractionDigits:2});
+const hasPrice = it => it && it.price !== '' && it.price != null && !isNaN(+it.price);
 const fmtH = h => (Math.round(h * 10) / 10).toLocaleString('it-IT') + ' h';
 const num = sel => { const v = parseFloat(String($(sel).value).replace(',', '.')); return isNaN(v) ? null : v; };
 function motoName(m){ return [m.brand, m.model].filter(Boolean).join(' ') + (m.year ? ` (${m.year})` : ''); }
@@ -363,20 +387,26 @@ function norm(s){ return String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '')
 let tT; function toast(t){ const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(tT); tT = setTimeout(() => e.classList.remove('on'), 1800); }
 
 /* Compatibilità: un pezzo senza modello va bene per tutte le moto */
+const hasCompat = it => it.cat !== 'olio' && (it.compat || []).some(c => c.model);
+function fitsOne(c, m){
+  if (!norm(m.brand + m.model).includes(norm(c.model))) return false;
+  const y = +m.year; if (!y) return true;
+  return (!c.yFrom || y >= +c.yFrom) && (!c.yTo || y <= +c.yTo);
+}
 function fits(it, m){
   if (!m) return true;
-  if (it.cat === 'olio' || !it.model) return true;
-  if (!norm(m.brand + m.model).includes(norm(it.model))) return false;
-  const y = +m.year; if (!y) return true;
-  return (!it.yFrom || y >= +it.yFrom) && (!it.yTo || y <= +it.yTo);
+  if (!hasCompat(it)) return true;     // olio o pezzo generico: va bene per tutte
+  return it.compat.some(c => c.model && fitsOne(c, m));
 }
 const curMoto = () => S.motos.find(m => m.id === S.mf);
 const motoMatch = it => S.mf === 'tutte' || fits(it, curMoto());
 function compat(it){
   if (it.cat === 'olio') return 'Universale';
-  if (!it.model) return '';
-  const y = it.yFrom && it.yTo ? (it.yFrom === it.yTo ? it.yFrom : `${it.yFrom}–${it.yTo}`) : it.yFrom ? `dal ${it.yFrom}` : it.yTo ? `fino al ${it.yTo}` : '';
-  return it.model + (y ? ' ' + y : '');
+  if (!hasCompat(it)) return '';
+  return it.compat.filter(c => c.model).map(c => {
+    const y = c.yFrom && c.yTo ? (c.yFrom === c.yTo ? c.yFrom : `${c.yFrom}–${c.yTo}`) : c.yFrom ? `dal ${c.yFrom}` : c.yTo ? `fino al ${c.yTo}` : '';
+    return c.model + (y ? ' ' + y : '');
+  }).join(', ');
 }
 function renderMotoFilter(el, after){
   if (!S.motos.length){ el.innerHTML = ''; return; }
@@ -390,16 +420,17 @@ const modelList = () => `<datalist id="models">${[...new Set(S.motos.map(m => m.
 
 /* ---------- Navigazione ---------- */
 let view = 'stock';
-const titles = {stock:'Magazzino', shop:'Da comprare', moto:'Le mie moto', mix:'Miscela'};
+const titles = {stock:'Magazzino', shop:'Da comprare', moto:'Le mie moto', lists:'Liste', mix:'Miscela'};
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => go(b.dataset.v));
 function go(v){
+  if (v === view && v === 'lists') S.lsel = null;
   if (v === view && v === 'moto'){ S.msel = null; S.msub = null; S.csec = null; }
   if (v === view && v === 'stock'){ S.ssel = null; S.ssub = null; lowOnly = false; $('#q').value = ''; }
   view = v;
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
   document.querySelectorAll('.view').forEach(s => s.classList.toggle('on', s.id === 'v-' + v));
   $('#title').textContent = titles[v];
-  $('#fab').style.display = (v === 'mix' || v === 'moto') ? 'none' : '';
+  $('#fab').style.display = (v === 'mix' || v === 'moto' || v === 'lists') ? 'none' : '';
   render();
   window.scrollTo(0, 0);
 }
@@ -430,7 +461,7 @@ function stockGroups(){
   const oils = S.items.filter(i => i.cat === 'olio');
   if (S.smode === 'cat') return CATS.map(c => ({id:c.id, label:c.label, icon:ICON[c.id], list:S.items.filter(i => i.cat === c.id)}));
   const parts = S.items.filter(i => i.cat !== 'olio');
-  const g = motosSorted().map(m => ({id:m.id, label:motoName(m), icon:m.pinned ? '📌' : '🏍️', moto:m, list:parts.filter(i => i.model && fits(i, m))}));
+  const g = motosSorted().map(m => ({id:m.id, label:motoName(m), icon:m.pinned ? '📌' : '🏍️', moto:m, list:parts.filter(i => hasCompat(i) && fits(i, m))}));
   const used = new Set(g.flatMap(x => x.list));
   g.push({id:'_gen', label:'Per tutte le moto / altro', icon:'📦', list:parts.filter(i => !used.has(i))});
   g.push({id:'_oil', label:'Olio e liquidi', icon:ICON.olio, list:oils});
@@ -440,7 +471,7 @@ function itemCard(it){
   const cls = +it.qty <= 0 ? 'zero' : isLow(it) ? 'low' : '';
   const steps = it.unit === 'L' ? [-1, -0.25, 0.25, 1] : [-1, 1];
   const ord = S.orders.filter(o => o.itemId === it.id).reduce((n, o) => n + +o.qty, 0);
-  const meta = [S.smode !== 'cat' && !S.ssub && it.cat !== 'olio' && catLabel(it.cat), compat(it), it.code, it.loc && '📍 ' + it.loc, it.note, ord && `🚚 ordinati ${fmt(ord, it.unit)}`].filter(Boolean).join(' · ');
+  const meta = [S.smode !== 'cat' && !S.ssub && it.cat !== 'olio' && catLabel(it.cat), compat(it), hasPrice(it) && fmtE(it.price) + '/' + (it.unit === 'L' ? 'L' : 'pz'), it.code, it.loc && '📍 ' + it.loc, it.note, ord && `🚚 ordinati ${fmt(ord, it.unit)}`].filter(Boolean).join(' · ');
   const bar = +it.barMax > 0 ? `<div class="bar"><i style="width:${Math.min(100, it.qty / it.barMax * 100)}%"></i></div>
     <div class="barlbl"><span>0</span><span>${fmt(it.barMax, it.unit)}</span></div>` : '';
   return `<div class="card ${cls}" data-id="${it.id}">
@@ -463,7 +494,7 @@ function renderStock(){
   if (q || lowOnly){
     // ricerca o "in esaurimento": lista unica
     const list = S.items.filter(it => (!lowOnly || isLow(it)) &&
-      (!q || (it.name + ' ' + it.code + ' ' + it.loc + ' ' + it.note + ' ' + it.model + ' ' + catLabel(it.cat)).toLowerCase().includes(q))).sort(byName);
+      (!q || (it.name + ' ' + it.code + ' ' + it.loc + ' ' + it.note + ' ' + compat(it) + ' ' + catLabel(it.cat)).toLowerCase().includes(q))).sort(byName);
     html = list.length ? `<h2>${lowOnly ? 'In esaurimento' : 'Risultati'} (${list.length})</h2>` + list.map(itemCard).join('') : `<div class="empty">Niente trovato.</div>`;
   } else {
     const groups = stockGroups();
@@ -503,7 +534,7 @@ function stockPreset(){
   if (S.ssel === '_oil') return {cat:'olio', unit:'L'};
   const c = S.ssub ? {cat:S.ssub} : {};
   const m = S.motos.find(x => x.id === S.ssel);
-  return m ? {model:m.model, yFrom:m.year, yTo:m.year, ...c} : c;
+  return m ? {compat:[{model:m.model, yFrom:m.year, yTo:m.year}], ...c} : c;
 }
 
 function adjust(it, d){
@@ -516,7 +547,7 @@ function adjust(it, d){
 function itemSheet(it, preset){
   const isNew = !it;
   const cm = curMoto();
-  it = it || {id:uid(), name:'', cat:'motore', unit:'pz', qty:1, min:0, buy:1, barMax:0, model:'', yFrom:'', yTo:'', loc:'', code:'', note:'', ...(preset || {})};
+  it = it || {id:uid(), name:'', cat:'motore', unit:'pz', qty:1, min:0, buy:1, barMax:0, compat:[], price:'', loc:'', code:'', note:'', ...(preset || {})};
   openSheet(`
     <h3>${isNew ? 'Nuovo articolo' : 'Modifica'}</h3>
     <label>Nome</label><input id="f-name" value="${esc(it.name)}" placeholder="es. Pastiglie freno anteriori">
@@ -528,12 +559,11 @@ function itemSheet(it, preset){
 
     <div id="f-compat">
     <h2 style="margin:20px 0 0">Per quali moto</h2>
-    <div class="grid3">
-      <div><label>Modello</label><input id="f-model" list="models" value="${esc(it.model)}" placeholder="es. SX 125"></div>
-      <div><label>Dall'anno</label><input id="f-y1" type="number" inputmode="numeric" value="${esc(it.yFrom)}" placeholder="2023"></div>
-      <div><label>All'anno</label><input id="f-y2" type="number" inputmode="numeric" value="${esc(it.yTo)}" placeholder="2025"></div>
-    </div>${modelList()}
-    <div class="note">Lascia vuoto il modello se va bene per tutte le moto. Puoi scrivere anche solo "SX".</div>
+    <div class="crow chead"><span>Modello</span><span>Dall'anno</span><span>All'anno</span><span></span></div>
+    <div id="cmp"></div>${modelList()}
+    <button class="ghost" id="cmp-add">+ Aggiungi moto compatibile</button>
+    ${S.motos.length ? `<div class="chips" id="cmp-mine">${motosSorted().map(m => `<button class="chip" data-cm="${m.id}">+ ${esc(motoName(m))}</button>`).join('')}</div>` : ''}
+    <div class="note">Nessuna riga = va bene per tutte le moto. Puoi scrivere anche solo "SX" per tutte le SX.</div>
     </div>
 
     <h2 style="margin:20px 0 0">Riordino</h2>
@@ -541,6 +571,7 @@ function itemSheet(it, preset){
       <div><label>Avvisami quando ne ho meno di</label><input id="f-min" type="number" inputmode="decimal" step="any" value="${it.min}"></div>
       <div><label>Quanto ne compro ogni volta</label><input id="f-buy" type="number" inputmode="decimal" step="any" value="${it.buy ?? 1}"></div>
     </div>
+    <label>Prezzo d'acquisto (€ per ${it.unit === 'L' ? 'litro' : 'pezzo'})</label><input id="f-price" type="number" inputmode="decimal" step="0.01" value="${esc(it.price)}" placeholder="es. 12,50">
     <label>Barra piena a (0 = niente barra)</label><input id="f-bar" type="number" inputmode="decimal" step="any" value="${it.barMax || 0}" placeholder="es. 10">
     <div class="note">Metti 0 in "Avvisami" se non vuoi che vada mai nella spesa.</div>
 
@@ -555,6 +586,20 @@ function itemSheet(it, preset){
       <button class="acc" id="f-save">Salva</button>
     </div>`);
   const syncCompat = () => { $('#f-compat').style.display = $('#f-cat').value === 'olio' ? 'none' : ''; };
+  const addRow = c => {
+    const d = document.createElement('div'); d.className = 'crow';
+    d.innerHTML = `<input data-cmo list="models" value="${esc(c.model || '')}" placeholder="es. SX 125">
+      <input data-cy1 type="number" inputmode="numeric" value="${esc(c.yFrom || '')}" placeholder="—">
+      <input data-cy2 type="number" inputmode="numeric" value="${esc(c.yTo || '')}" placeholder="—">
+      <button class="danger" type="button" aria-label="Togli">✕</button>`;
+    d.querySelector('button').onclick = () => d.remove();
+    $('#cmp').appendChild(d);
+  };
+  (it.compat || []).forEach(addRow);
+  $('#cmp-add').onclick = () => addRow({});
+  document.querySelectorAll('#cmp-mine [data-cm]').forEach(b => b.onclick = () => {
+    const m = S.motos.find(x => x.id === b.dataset.cm); addRow({model:m.model, yFrom:m.year, yTo:m.year});
+  });
   $('#f-cat').onchange = e => { $('#f-unit').value = e.target.value === 'olio' ? 'L' : 'pz'; syncCompat(); };
   syncCompat();
   $('#f-save').onclick = () => {
@@ -564,8 +609,10 @@ function itemSheet(it, preset){
       name, cat:$('#f-cat').value, unit:$('#f-unit').value,
       qty:Math.max(0, num('#f-qty') ?? 0), min:Math.max(0, num('#f-min') ?? 0),
       buy:Math.max(0, num('#f-buy') ?? 0), barMax:Math.max(0, num('#f-bar') ?? 0),
-      model:$('#f-cat').value === 'olio' ? '' : $('#f-model').value.trim(),
-      yFrom:$('#f-cat').value === 'olio' ? '' : $('#f-y1').value.trim(), yTo:$('#f-cat').value === 'olio' ? '' : $('#f-y2').value.trim(),
+      compat:$('#f-cat').value === 'olio' ? [] : [...document.querySelectorAll('#cmp .crow')].map(d => ({
+        model:d.querySelector('[data-cmo]').value.trim(), yFrom:d.querySelector('[data-cy1]').value.trim(), yTo:d.querySelector('[data-cy2]').value.trim()
+      })).filter(c => c.model),
+      price:num('#f-price') ?? '',
       loc:$('#f-loc').value.trim(), code:$('#f-code').value.trim(), note:$('#f-note').value.trim()
     });
     if (isNew) S.items.push(it);
@@ -592,13 +639,18 @@ function renderShop(){
   const n = auto.length + manual.filter(s => !s.done).length;
   $('#subtitle').textContent = (n === 1 ? '1 cosa da prendere' : n + ' cose da prendere') + (S.orders.length ? ` · ${S.orders.length} in arrivo` : '');
   let html = '';
+  const costBuy = auto.filter(hasPrice).reduce((t, it) => t + it.price * (it.buy || 1), 0);
+  const costOrd = S.orders.reduce((t, o) => { const it = S.items.find(i => i.id === o.itemId); return t + (hasPrice(it) ? it.price * (+o.qty || 0) : 0); }, 0);
+  if (costBuy || costOrd) html += `<div class="card slim" style="margin-top:8px">
+    ${costOrd ? `<div class="sum"><span class="meta" style="margin:0">🚚 In arrivo</span><b>${fmtE(costOrd)}</b></div>` : ''}
+    ${costBuy ? `<div class="sum"><span class="meta" style="margin:0">Da comprare (stima)</span><b>${fmtE(costBuy)}</b></div>` : ''}</div>`;
   if (S.orders.length) html += `<h2>🚚 Ordinati · in arrivo</h2>`;
   [...S.orders].sort((a, b) => String(a.date).localeCompare(String(b.date))).forEach(o => {
     const it = S.items.find(i => i.id === o.itemId);
     const days = Math.max(0, Math.round((Date.now() - new Date(o.date)) / 864e5));
     html += `<div class="card slim" data-o="${o.id}"><div class="row">
       <div class="grow" data-ed><div class="name">${esc(it ? it.name : o.name)}</div>
-      <div class="meta">${o.qty ? esc(it ? fmt(o.qty, it.unit) : o.qty) + ' · ' : ''}${fmtD(o.date)}${days ? ` · ${days} gg` : ''}${o.note ? ' · ' + esc(o.note) : ''}</div></div>
+      <div class="meta">${o.qty ? esc(it ? fmt(o.qty, it.unit) : o.qty) + ' · ' : ''}${hasPrice(it) ? fmtE(it.price * o.qty) + ' · ' : ''}${fmtD(o.date)}${days ? ` · ${days} gg` : ''}${o.note ? ' · ' + esc(o.note) : ''}</div></div>
       <button class="acc sm" data-arr>Arrivato</button></div></div>`;
   });
   if (auto.length){
@@ -606,7 +658,7 @@ function renderShop(){
     auto.forEach(it => {
       html += `<div class="card slim" data-auto="${it.id}"><div class="row">
         <div class="grow" data-ed><div class="name">${esc(it.name)}</div>
-        <div class="meta">hai ${fmt(it.qty, it.unit)}${compat(it) ? ' · ' + esc(compat(it)) : ''}</div></div>
+        <div class="meta">hai ${fmt(it.qty, it.unit)}${hasPrice(it) ? ' · ' + fmtE(it.price) + '/' + (it.unit === 'L' ? 'L' : 'pz') : ''}${compat(it) ? ' · ' + esc(compat(it)) : ''}</div></div>
         <input class="qin" type="number" inputmode="decimal" step="any" value="${it.buy || 1}" data-q aria-label="Quantità">
         <button class="sm" data-ord aria-label="Ordinato">🚚</button>
         <button class="acc sm" data-took aria-label="Preso">✓</button>
@@ -743,7 +795,7 @@ function renderMoto(){
   }
   $('#moto').innerHTML = `<div class="row" style="justify-content:space-between"><button class="back" data-mback>‹ Tutte le moto</button>
     <button class="pinbtn ${sel.pinned ? 'on' : ''}" data-pin>📌 ${sel.pinned ? 'Fissata' : 'Fissa in alto'}</button></div>` + [sel].map(m => {
-    const nItems = S.items.filter(i => i.model && fits(i, m)).length;
+    const nItems = S.items.filter(i => hasCompat(i) && fits(i, m)).length;
     const maint = [...(m.maint || [])].sort((a, b) => (dueIn(m, a) ?? 1e9) - (dueIn(m, b) ?? 1e9));
     const groups = logGroups(m);
     return `<div class="card" data-m="${m.id}">
@@ -824,6 +876,131 @@ function hoursSheet(m){
     <div class="actions"><button class="acc" id="h-ok">Salva</button></div>`);
   $('#h-ok').onclick = () => { m.hours = num('#h-v') ?? 0; save(); closeSheet(); renderMoto(); };
 }
+/* ---------- Liste / checklist ---------- */
+function seedLists(){
+  const L = (sec, arr) => arr.map(t => ({id:uid(), sec, text:t, done:false, note:''}));
+  return [
+    {id:uid(), name:'Rifare pistone', icon:'🔩', items:[
+      ...L('Ricambi', ['Kit pistone (pistone, fasce, spinotto, fermi)', 'Gabbia a rullini piede di biella', 'Guarnizione base cilindro', 'Guarnizioni / O-ring testa', 'Guarnizione o molle scarico', 'Candela nuova']),
+      ...L('Controlli e misure', ['Misura cilindro (ovalizzazione e conicità)', 'Luce delle fasce', 'Gioco piede di biella', 'Pulizia valvola di scarico', 'Pulizia luci e testa (carbonio)']),
+      ...L('Attrezzi e consumabili', ['Chiave dinamometrica', 'Pinza per fermi spinotto', 'Spessimetro', 'Olio per montaggio (2T)', 'Pulitore / sgrassatore', 'Scotch-Brite o carta fine', 'Frenafiletti']),
+      ...L('Per finire', ['Liquido refrigerante', 'Miscela per il rodaggio', 'Coppie di serraggio dal manuale'])
+    ]},
+    {id:uid(), name:'Rifare blocco motore', icon:'⚙️', items:[
+      ...L('Ricambi', ['Kit guarnizioni motore completo', 'Albero motore o biella revisionata', 'Cuscinetti di banco', 'Paraoli di banco', 'Kit pistone e gabbia a rullini', 'Paraoli e O-ring (selettore, pompa acqua, pignone)', 'Cuscinetti cambio (se usurati)', 'Guarnizione coperchio frizione']),
+      ...L('Controlli e misure', ['Gioco assiale e radiale biella', 'Allineamento albero motore', 'Forcelle e tamburo selettore', 'Dischi e molle frizione', 'Ingranaggi cambio']),
+      ...L('Attrezzi', ['Estrattore volano', 'Blocca volano e blocca frizione', 'Separatore carter', 'Pistola termica (per i cuscinetti)', 'Chiave dinamometrica', 'Pinze seeger', 'Martello in gomma']),
+      ...L('Consumabili', ['Sigillante per carter', 'Frenafiletti', 'Grasso', 'Pulitore / sgrassatore']),
+      ...L('Liquidi', ['Olio cambio', 'Liquido refrigerante', 'Miscela per il rodaggio'])
+    ]}
+  ];
+}
+const curList = () => (S.lists || []).find(l => l.id === S.lsel);
+function renderLists(){
+  S.lists ||= [];
+  const l = curList();
+  if (!l){
+    S.lsel = null;
+    $('#subtitle').textContent = S.lists.length === 1 ? '1 lista' : S.lists.length + ' liste';
+    $('#lists').innerHTML = (S.lists.length ? `<div class="tiles" style="margin-top:0">${S.lists.map(x => {
+      const n = x.items.length, d = x.items.filter(i => i.done).length;
+      return `<button class="tile" data-l="${x.id}"><span class="ti">${esc(x.icon || '📋')}</span><b>${esc(x.name)}</b>
+        <span class="tc">${d}/${n} fatte</span><span class="lbar"><i style="width:${n ? d / n * 100 : 0}%"></i></span></button>`;
+    }).join('')}</div>` : `<div class="empty">Nessuna lista.</div>`)
+      + `<button class="acc" id="l-new" style="width:100%;padding:13px;margin-top:12px">+ Nuova lista</button>`;
+    $('#lists').querySelectorAll('[data-l]').forEach(b => b.onclick = () => { S.lsel = b.dataset.l; save(); renderLists(); window.scrollTo(0, 0); });
+    $('#l-new').onclick = () => listSheet();
+    return;
+  }
+  const n = l.items.length, d = l.items.filter(i => i.done).length;
+  $('#subtitle').textContent = `${d} di ${n} fatte`;
+  const secs = [...new Set(l.items.map(i => i.sec || 'Altro'))];
+  let html = `<div class="row" style="justify-content:space-between"><button class="back" data-lback>‹ Tutte le liste</button>
+    <button class="pinbtn" data-ledit>✎ Modifica</button></div>
+    <div class="gtitle">${esc(l.icon || '📋')} ${esc(l.name)}</div>
+    <div class="lbar big"><i style="width:${n ? d / n * 100 : 0}%"></i></div>`;
+  secs.forEach(sec => {
+    const its = l.items.filter(i => (i.sec || 'Altro') === sec);
+    html += `<h2>${esc(sec)} · ${its.filter(i => i.done).length}/${its.length}</h2>`;
+    its.forEach(i => {
+      html += `<div class="card slim ${i.done ? 'done' : ''}" data-i="${i.id}"><div class="row">
+        <div class="check" data-ck></div>
+        <div class="grow" data-ed><div class="name wrap">${esc(i.text)}</div>${i.note ? `<div class="meta">📝 ${esc(i.note)}</div>` : ''}</div>
+        <span class="meta" data-ed>✎</span></div></div>`;
+    });
+  });
+  if (!n) html += `<div class="empty">Lista vuota: aggiungi la prima voce.</div>`;
+  html += `<div class="grid2" style="margin-top:12px"><button class="danger lreset" id="l-reset">↺ Azzera</button><button class="acc" id="l-add">+ Aggiungi voce</button></div>`;
+  $('#lists').innerHTML = html;
+  $('#lists [data-lback]').onclick = () => { S.lsel = null; save(); renderLists(); window.scrollTo(0, 0); };
+  $('#lists [data-ledit]').onclick = () => listSheet(l);
+  $('#lists').querySelectorAll('[data-i]').forEach(c => {
+    const it = l.items.find(x => x.id === c.dataset.i);
+    c.querySelector('[data-ck]').onclick = () => { it.done = !it.done; save(); renderLists(); };
+    c.querySelectorAll('[data-ed]').forEach(e => e.onclick = () => lineSheet(l, it));
+  });
+  $('#l-add').onclick = () => lineSheet(l, null);
+  $('#l-reset').onclick = () => resetSheet(l);
+}
+function lineSheet(l, it){
+  const isNew = !it;
+  it = it || {id:uid(), sec:'Ricambi', text:'', done:false, note:''};
+  const secs = [...new Set(['Ricambi', 'Controlli e misure', 'Attrezzi', 'Consumabili', 'Liquidi', ...l.items.map(i => i.sec).filter(Boolean)])];
+  openSheet(`<h3>${isNew ? 'Nuova voce' : 'Modifica voce'}</h3><div class="meta">${esc(l.name)}</div>
+    <label>Cosa serve</label><input id="li-t" value="${esc(it.text)}" placeholder="es. Guarnizione base cilindro">
+    <label>Gruppo</label><input id="li-s" list="li-secs" value="${esc(it.sec)}"><datalist id="li-secs">${secs.map(x => `<option>${esc(x)}</option>`).join('')}</datalist>
+    <label>Cosa hai / note</label><textarea id="li-n" rows="3" placeholder="es. Athena 54,23 mm cod. 12345, preso il 10/12">${esc(it.note)}</textarea>
+    <label class="row" style="gap:10px;color:var(--text);font-size:15px"><input id="li-d" type="checkbox" style="width:22px;height:22px" ${it.done ? 'checked' : ''}> Fatto / ce l'ho</label>
+    <div class="actions">${isNew ? '' : '<button class="danger" id="li-del">Elimina</button>'}<button class="acc" id="li-ok">Salva</button></div>`);
+  if (isNew) setTimeout(() => $('#li-t').focus(), 250);
+  $('#li-ok').onclick = () => {
+    const t = $('#li-t').value.trim(); if (!t){ $('#li-t').focus(); return; }
+    Object.assign(it, {text:t, sec:$('#li-s').value.trim() || 'Altro', note:$('#li-n').value.trim(), done:$('#li-d').checked});
+    if (isNew) l.items.push(it);
+    save(); closeSheet(); renderLists();
+  };
+  if (!isNew) $('#li-del').onclick = () => { if (!confirm(`Togliere "${it.text}" dalla lista?`)) return; l.items = l.items.filter(x => x !== it); save(); closeSheet(); renderLists(); };
+}
+function listSheet(l){
+  const isNew = !l;
+  l = l || {id:uid(), name:'', icon:'📋', items:[]};
+  const icons = ['📋', '🔩', '⚙️', '🛞', '🛠️', '🏁', '🧰', '🧪'];
+  openSheet(`<h3>${isNew ? 'Nuova lista' : 'Modifica lista'}</h3>
+    <label>Nome</label><input id="ls-n" value="${esc(l.name)}" placeholder="es. Cambio forcella, Preparazione gara…">
+    <label>Icona</label><div class="chips" id="ls-i">${icons.map(x => `<button class="chip ${l.icon === x ? 'on' : ''}" data-ic="${x}" style="font-size:20px">${x}</button>`).join('')}</div>
+    <div class="actions">${isNew ? '' : '<button class="danger" id="ls-del">Elimina lista</button>'}<button class="acc" id="ls-ok">Salva</button></div>`);
+  let icon = l.icon;
+  document.querySelectorAll('#ls-i [data-ic]').forEach(b => b.onclick = () => { icon = b.dataset.ic; document.querySelectorAll('#ls-i .chip').forEach(c => c.classList.toggle('on', c === b)); });
+  $('#ls-ok').onclick = () => {
+    const n = $('#ls-n').value.trim(); if (!n){ $('#ls-n').focus(); return; }
+    l.name = n; l.icon = icon;
+    if (isNew){ S.lists.push(l); S.lsel = l.id; }
+    save(); closeSheet(); renderLists();
+  };
+  if (!isNew) $('#ls-del').onclick = () => {
+    if (!confirm(`Eliminare la lista "${l.name}" con tutte le sue voci?`)) return;
+    S.lists = S.lists.filter(x => x !== l); S.lsel = null; save(); closeSheet(); renderLists();
+  };
+}
+/* Azzera con conferma: due passaggi, così non si sbaglia */
+function resetSheet(l){
+  const d = l.items.filter(i => i.done).length;
+  openSheet(`<h3>Azzerare "${esc(l.name)}"?</h3>
+    <div class="meta">Toglie tutte le spunte (${d} ${d === 1 ? 'voce fatta' : 'voci fatte'}). Le voci della lista restano.</div>
+    <label class="row" style="gap:10px;color:var(--text);font-size:15px;margin-top:16px"><input id="rs-notes" type="checkbox" style="width:22px;height:22px"> Cancella anche le note ("cosa hai")</label>
+    <label>Per confermare scrivi <b>AZZERA</b></label><input id="rs-word" autocapitalize="characters" autocomplete="off" placeholder="AZZERA">
+    <div class="actions"><button id="rs-no">Annulla</button><button class="danger lreset" id="rs-ok" disabled>Sì, azzera</button></div>`);
+  const w = $('#rs-word'), ok = $('#rs-ok');
+  w.oninput = () => { ok.disabled = w.value.trim().toUpperCase() !== 'AZZERA'; };
+  $('#rs-no').onclick = closeSheet;
+  ok.onclick = () => {
+    if (ok.disabled) return;
+    const notes = $('#rs-notes').checked;
+    l.items.forEach(i => { i.done = false; if (notes) i.note = ''; });
+    save(); closeSheet(); renderLists(); toast('Lista azzerata');
+  };
+}
+
 /* ---------- Componenti montati sulla moto ---------- */
 const SECS = [
   {id:'ciclistica', label:'Ciclistica', icon:'🛞', sug:['Forcella','Mono','Cerchio anteriore','Cerchio posteriore','Pneumatico anteriore','Pneumatico posteriore','Freno anteriore','Freno posteriore','Dischi freno','Manubrio','Pedane','Catena','Corona','Pignone','Cuscinetti ruote','Forcellone']},
@@ -1103,7 +1280,7 @@ $('#impFile').onchange = async e => {
    Quando c'è rete, i cambiamenti vengono uniti con quelli dell'altro
    dispositivo (merge a 3 vie rispetto all'ultima sincronizzazione). */
 const SKEY = 'box-sync', BKEY = 'box-sync-base';
-const COLS = ['items', 'motos', 'orders', 'shop', 'old'];   // liste con id
+const COLS = ['items', 'motos', 'orders', 'shop', 'old', 'lists'];   // liste con id
 const SCAL = ['mixPct'];                                    // valori singoli
 let SY = (() => { try { return JSON.parse(localStorage.getItem(SKEY)) || {}; } catch(e){ return {}; } })();
 let syncState = SY.url ? 'idle' : 'off', syncMsg = '', syncing = false, syncTimer = null;
@@ -1120,7 +1297,7 @@ function mergeRec(b, l, r){
   b = b || {};
   const out = {};
   new Set([...Object.keys(r), ...Object.keys(l)]).forEach(k => {
-    if (k === 'log' || k === 'maint' || k === 'comps') out[k] = merge3(b[k] || [], l[k] || [], r[k] || []);
+    if (k === 'log' || k === 'maint' || k === 'comps' || (k === 'items' && Array.isArray(l[k]))) out[k] = merge3(b[k] || [], l[k] || [], r[k] || []);
     else out[k] = J(l[k]) !== J(b[k]) ? l[k] : r[k];
     if (out[k] === undefined) delete out[k];
   });
@@ -1276,7 +1453,7 @@ $('#sheetBg').onclick = closeSheet;
 $('#fab').onclick = () => ({stock:() => itemSheet(null, stockPreset()), shop:shopSheet})[view]?.();
 
 /* ---------- Render ---------- */
-function render(){ ({stock:renderStock, shop:renderShop, moto:renderMoto, mix:renderMix})[view](); renderBadge(); }
+function render(){ ({stock:renderStock, shop:renderShop, moto:renderMoto, lists:renderLists, mix:renderMix})[view](); renderBadge(); }
 function net(){
   const on = navigator.onLine, so = typeof syncOn === 'function' && syncOn();
   const st = !on ? ['var(--warn)', so ? 'offline · in attesa' : 'offline']
