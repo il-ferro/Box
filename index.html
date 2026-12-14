@@ -300,21 +300,34 @@ function defaultMaint(m){
   ];
 }
 
-/* Lista "Rifare blocco motore" divisa per parti */
-const BLOCCO = [
+/* Blocco motore: due liste, una per comprare e una per la revisione */
+const BLK_BUY = [
   ['Cuscinetti', ['Cuscinetti di banco', 'Cuscinetti cambio (se usurati)', 'Cuscinetto pompa acqua', 'Gabbia a rullini piede di biella']],
-  ['Paraoli', ['Paraoli di banco', 'Paraolio pignone', 'Paraolio selettore', 'Paraolio pompa acqua', 'O-ring vari']],
-  ['Gruppo termico', ['Kit pistone (pistone, fasce, spinotto, fermi)', 'Guarnizione base cilindro', 'Guarnizioni / O-ring testa', 'Misura cilindro (ovalizzazione e conicità)', 'Pulizia valvola di scarico']],
-  ['Albero', ['Albero motore o biella revisionata', 'Gioco assiale e radiale biella', 'Allineamento albero motore']],
-  ['Frizione', ['Dischi frizione', 'Molle frizione', 'Campana e mozzo frizione (controllo)', 'Guarnizione coperchio frizione']],
-  ['Cambio', ['Ingranaggi cambio', 'Forcelle e tamburo selettore', 'Olio cambio']],
-  ['Attrezzi, consumabili e liquidi', ['Kit guarnizioni motore completo', 'Estrattore volano', 'Blocca volano e blocca frizione', 'Separatore carter', 'Pistola termica (per i cuscinetti)', 'Chiave dinamometrica', 'Pinze seeger', 'Martello in gomma', 'Sigillante per carter', 'Frenafiletti', 'Grasso', 'Pulitore / sgrassatore', 'Liquido refrigerante', 'Miscela per il rodaggio']]
+  ['Paraoli', ['Paraoli di banco', 'Paraolio pignone', 'Paraolio selettore', 'Paraolio pompa acqua']],
+  ['Guarnizioni', ['Kit guarnizioni motore completo', 'Guarnizione base cilindro', 'Guarnizioni / O-ring testa', 'Guarnizione coperchio frizione', 'O-ring vari']],
+  ['Gruppo termico', ['Cilindro nuovo', 'Kit pistone (pistone, fasce, spinotto, seeger)']],
+  ['Albero', ['Albero motore o biella revisionata']],
+  ['Frizione', ['Dischi frizione', 'Molle frizione']],
+  ['Cambio', ['Ingranaggi o forcelle (se usurati)']],
+  ['Consumabili e liquidi', ['Olio cambio', 'Liquido refrigerante', 'Miscela per il rodaggio', 'Sigillante per carter', 'Frenafiletti', 'Grasso', 'Pulitore / sgrassatore']]
 ];
-/* vecchie voci → nuova parte (per chi aveva già la lista) */
-const BLOCCO_OLD = {
-  'Kit pistone e gabbia a rullini':'Gruppo termico', 'Paraoli e O-ring (selettore, pompa acqua, pignone)':'Paraoli',
-  'Dischi e molle frizione':'Frizione', 'Gioco assiale e radiale biella':'Albero'
+const BLK_REV = [
+  ['Attrezzi', ['Estrattore volano', 'Blocca volano e blocca frizione', 'Separatore carter', 'Pistola termica (per i cuscinetti)', 'Chiave dinamometrica', 'Pinze seeger', 'Martello in gomma', 'Spessimetro e comparatore']],
+  ['Controlli', ['Gioco assiale e radiale biella', 'Allineamento albero motore', 'Campana e mozzo frizione', 'Forcelle e tamburo selettore', 'Ingranaggi cambio', 'Pulizia valvola di scarico', 'Coppie di serraggio dal manuale']],
+  ['Consumabili e liquidi', ['Olio cambio', 'Liquido refrigerante', 'Miscela per il rodaggio', 'Sigillante per carter', 'Frenafiletti', 'Grasso', 'Pulitore / sgrassatore']]
+];
+/* vecchio testo → nuovo testo (così spunte e note restano) */
+const RENAME = {
+  'Kit pistone (pistone, fasce, spinotto, fermi)':'Kit pistone (pistone, fasce, spinotto, seeger)',
+  'Kit pistone e gabbia a rullini':'Kit pistone (pistone, fasce, spinotto, seeger)',
+  'Pinza per fermi spinotto':'Pinza per seeger',
+  'Dischi e molle frizione':'Dischi frizione',
+  'Campana e mozzo frizione (controllo)':'Campana e mozzo frizione'
 };
+/* id fisso dal testo: iPhone e Mac creano le stesse voci, niente doppioni nella sincronizzazione */
+const hid = t => [...t].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7).toString(36);
+const mkList = (id, name, icon, data) => ({id, name, icon, ver:3, items:data.flatMap(([sec, arr]) => arr.map(t => ({id:id + '-' + hid(t), sec, text:t, done:false, note:''})))});
+const newBlockLists = () => [mkList('list-blocco-buy', 'Blocco motore · da comprare', '🛒', BLK_BUY), mkList('list-blocco-rev', 'Blocco motore · revisione', '🛠️', BLK_REV)];
 let S;
 function load(){
   try { const raw = localStorage.getItem(KEY); S = raw ? JSON.parse(raw) : seed(); }
@@ -375,7 +388,9 @@ function migrate(){
   if (!S.mf || (S.mf !== 'tutte' && !S.motos.some(m => m.id === S.mf))) S.mf = 'tutte';
   if (!Array.isArray(S.lists)) S.lists = seedLists();
   S.lists.forEach(l => { l.items ||= []; l.items.forEach(i => { i.id ||= uid(); }); });
-  S.lists.forEach(l => { if (/blocco/i.test(l.name) && (l.ver || 1) < 2) upgradeBlocco(l); });
+  S.lists.forEach(l => l.items.forEach(i => { if (RENAME[i.text]) i.text = RENAME[i.text]; }));
+  const oldBlk = S.lists.find(l => /blocco/i.test(l.name) && !String(l.id).startsWith('list-blocco-'));
+  if (oldBlk && !S.lists.some(l => l.id === 'list-blocco-buy')) splitBlocco(oldBlk);
   S.v = 3;
 }
 function saveLocal(){
@@ -893,31 +908,30 @@ function hoursSheet(m){
   $('#h-ok').onclick = () => { m.hours = num('#h-v') ?? 0; save(); closeSheet(); renderMoto(); };
 }
 /* ---------- Liste / checklist ---------- */
-function upgradeBlocco(l){
-  const secOf = t => { for (const [sec, arr] of BLOCCO) if (arr.includes(t)) return sec; return BLOCCO_OLD[t]; };
-  l.items.forEach(i => { const s = secOf(i.text); if (s) i.sec = s; });
-  BLOCCO.forEach(([sec, arr]) => arr.forEach(t => {
-    // id fisso ricavato dal testo: iPhone e Mac creano la stessa voce, così la sincronizzazione non la raddoppia
-    if (!l.items.some(i => i.text === t)) l.items.push({id:'blk-' + [...t].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7).toString(36), sec, text:t, done:false, note:''});
+/* La vecchia lista unica del blocco diventa due liste; spunte e note passano a quelle nuove */
+function splitBlocco(old){
+  const lists = newBlockLists();
+  const known = new Set(lists.flatMap(l => l.items.map(i => i.text)));
+  lists.forEach(l => l.items.forEach(i => {
+    const o = old.items.find(x => x.text === i.text);
+    if (o){ i.done = o.done; i.note = o.note || ''; }
   }));
-  // le voci vecchie che ora sono divise in due spariscono solo se non spuntate e senza note
-  const split = {'Kit pistone e gabbia a rullini':1, 'Paraoli e O-ring (selettore, pompa acqua, pignone)':1, 'Dischi e molle frizione':1};
-  l.items = l.items.filter(i => !(split[i.text] && !i.done && !i.note));
-  const order = BLOCCO.map(b => b[0]);
-  const rank = i => { const k = order.indexOf(i.sec); return k < 0 ? 99 : k; };
-  l.items = l.items.map((i, n) => [i, n]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map(x => x[0]);
-  l.ver = 2;
+  // voci aggiunte a mano: vanno nella lista da comprare
+  old.items.filter(o => !known.has(o.text) && !/^Misura cilindro|^Paraoli e O-ring|^Paraoli e O-ring/.test(o.text))
+    .forEach(o => lists[0].items.push({...o}));
+  S.lists.splice(S.lists.indexOf(old), 1, ...lists);
+  if (S.lsel === old.id) S.lsel = lists[0].id;
 }
 function seedLists(){
   const L = (sec, arr) => arr.map(t => ({id:uid(), sec, text:t, done:false, note:''}));
   return [
     {id:uid(), name:'Rifare pistone', icon:'🔩', items:[
-      ...L('Ricambi', ['Kit pistone (pistone, fasce, spinotto, fermi)', 'Gabbia a rullini piede di biella', 'Guarnizione base cilindro', 'Guarnizioni / O-ring testa', 'Guarnizione o molle scarico', 'Candela nuova']),
+      ...L('Ricambi', ['Kit pistone (pistone, fasce, spinotto, seeger)', 'Gabbia a rullini piede di biella', 'Guarnizione base cilindro', 'Guarnizioni / O-ring testa', 'Guarnizione o molle scarico', 'Candela nuova']),
       ...L('Controlli e misure', ['Misura cilindro (ovalizzazione e conicità)', 'Luce delle fasce', 'Gioco piede di biella', 'Pulizia valvola di scarico', 'Pulizia luci e testa (carbonio)']),
-      ...L('Attrezzi e consumabili', ['Chiave dinamometrica', 'Pinza per fermi spinotto', 'Spessimetro', 'Olio per montaggio (2T)', 'Pulitore / sgrassatore', 'Scotch-Brite o carta fine', 'Frenafiletti']),
+      ...L('Attrezzi e consumabili', ['Chiave dinamometrica', 'Pinza per seeger', 'Spessimetro', 'Olio per montaggio (2T)', 'Pulitore / sgrassatore', 'Scotch-Brite o carta fine', 'Frenafiletti']),
       ...L('Per finire', ['Liquido refrigerante', 'Miscela per il rodaggio', 'Coppie di serraggio dal manuale'])
     ]},
-    {id:uid(), name:'Rifare blocco motore', icon:'⚙️', ver:2, items:BLOCCO.flatMap(([sec, arr]) => L(sec, arr))}
+    ...newBlockLists()
   ];
 }
 const curList = () => (S.lists || []).find(l => l.id === S.lsel);
