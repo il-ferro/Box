@@ -311,11 +311,22 @@ const BLK_BUY = [
   ['Cambio', ['Ingranaggi o forcelle (se usurati)']],
   ['Consumabili e liquidi', ['Olio cambio', 'Liquido refrigerante', 'Miscela per il rodaggio', 'Sigillante per carter', 'Frenafiletti', 'Grasso', 'Pulitore / sgrassatore']]
 ];
+const BLK_PARTS = BLK_BUY.filter(([sec]) => sec !== 'Consumabili e liquidi');
 const BLK_REV = [
   ['Attrezzi', ['Estrattore volano', 'Blocca volano e blocca frizione', 'Separatore carter', 'Pistola termica (per i cuscinetti)', 'Chiave dinamometrica', 'Pinze seeger', 'Martello in gomma', 'Spessimetro e comparatore']],
+  ...BLK_PARTS,   // tutti i pezzi anche qui: al montaggio controlli di averli sul banco
   ['Controlli', ['Gioco assiale e radiale biella', 'Allineamento albero motore', 'Campana e mozzo frizione', 'Forcelle e tamburo selettore', 'Ingranaggi cambio', 'Pulizia valvola di scarico', 'Coppie di serraggio dal manuale']],
   ['Consumabili e liquidi', ['Olio cambio', 'Liquido refrigerante', 'Miscela per il rodaggio', 'Sigillante per carter', 'Frenafiletti', 'Grasso', 'Pulitore / sgrassatore']]
 ];
+/* aggiunge le voci mancanti (con id fisso) e rimette i gruppi in ordine */
+function ensureItems(l, data, ver){
+  data.forEach(([sec, arr]) => arr.forEach(t => {
+    if (!l.items.some(i => i.text === t)) l.items.push({id:l.id + '-' + hid(t), sec, text:t, done:false, note:''});
+  }));
+  const order = data.map(d => d[0]), rank = i => { const k = order.indexOf(i.sec); return k < 0 ? 99 : k; };
+  l.items = l.items.map((i, n) => [i, n]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map(x => x[0]);
+  l.ver = ver;
+}
 /* vecchio testo → nuovo testo (così spunte e note restano) */
 const RENAME = {
   'Kit pistone (pistone, fasce, spinotto, fermi)':'Kit pistone (pistone, fasce, spinotto, seeger)',
@@ -326,7 +337,7 @@ const RENAME = {
 };
 /* id fisso dal testo: iPhone e Mac creano le stesse voci, niente doppioni nella sincronizzazione */
 const hid = t => [...t].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7).toString(36);
-const mkList = (id, name, icon, data) => ({id, name, icon, ver:3, items:data.flatMap(([sec, arr]) => arr.map(t => ({id:id + '-' + hid(t), sec, text:t, done:false, note:''})))});
+const mkList = (id, name, icon, data) => ({id, name, icon, ver:4, items:data.flatMap(([sec, arr]) => arr.map(t => ({id:id + '-' + hid(t), sec, text:t, done:false, note:''})))});
 const newBlockLists = () => [mkList('list-blocco-buy', 'Blocco motore · da comprare', '🛒', BLK_BUY), mkList('list-blocco-rev', 'Blocco motore · revisione', '🛠️', BLK_REV)];
 let S;
 function load(){
@@ -391,6 +402,7 @@ function migrate(){
   S.lists.forEach(l => l.items.forEach(i => { if (RENAME[i.text]) i.text = RENAME[i.text]; }));
   const oldBlk = S.lists.find(l => /blocco/i.test(l.name) && !String(l.id).startsWith('list-blocco-'));
   if (oldBlk && !S.lists.some(l => l.id === 'list-blocco-buy')) splitBlocco(oldBlk);
+  S.lists.forEach(l => { if (l.id === 'list-blocco-rev' && (l.ver || 0) < 4) ensureItems(l, BLK_REV, 4); });
   S.v = 3;
 }
 function saveLocal(){
@@ -983,18 +995,22 @@ function renderLists(){
 }
 function lineSheet(l, it){
   const isNew = !it;
-  it = it || {id:uid(), sec:'Ricambi', text:'', done:false, note:''};
-  const secs = [...new Set(['Ricambi', 'Controlli e misure', 'Attrezzi', 'Consumabili', 'Liquidi', ...l.items.map(i => i.sec).filter(Boolean)])];
+  it = it || {id:uid(), sec:'', text:'', done:false, note:''};
+  const secs = [...new Set([...l.items.map(i => i.sec).filter(Boolean), ...BLK_BUY.map(b => b[0]), 'Attrezzi', 'Controlli', 'Ricambi', 'Altro'])];
+  if (isNew && !it.sec) it.sec = secs[0];
   openSheet(`<h3>${isNew ? 'Nuova voce' : 'Modifica voce'}</h3><div class="meta">${esc(l.name)}</div>
     <label>Cosa serve</label><input id="li-t" value="${esc(it.text)}" placeholder="es. Guarnizione base cilindro">
-    <label>Gruppo</label><input id="li-s" list="li-secs" value="${esc(it.sec)}"><datalist id="li-secs">${secs.map(x => `<option>${esc(x)}</option>`).join('')}</datalist>
+    <label>Gruppo</label><select id="li-s">${secs.map(x => `<option ${x === it.sec ? 'selected' : ''}>${esc(x)}</option>`).join('')}<option value="__new">+ Nuovo gruppo…</option></select>
+    <input id="li-s2" placeholder="Nome del nuovo gruppo" style="display:none;margin-top:8px">
     <label>Cosa hai / note</label><textarea id="li-n" rows="3" placeholder="es. Athena 54,23 mm cod. 12345, preso il 10/12">${esc(it.note)}</textarea>
     <label class="row" style="gap:10px;color:var(--text);font-size:15px"><input id="li-d" type="checkbox" style="width:22px;height:22px" ${it.done ? 'checked' : ''}> Fatto / ce l'ho</label>
     <div class="actions">${isNew ? '' : '<button class="danger" id="li-del">Elimina</button>'}<button class="acc" id="li-ok">Salva</button></div>`);
   if (isNew) setTimeout(() => $('#li-t').focus(), 250);
+  $('#li-s').onchange = () => { const n = $('#li-s').value === '__new'; $('#li-s2').style.display = n ? '' : 'none'; if (n) $('#li-s2').focus(); };
   $('#li-ok').onclick = () => {
     const t = $('#li-t').value.trim(); if (!t){ $('#li-t').focus(); return; }
-    Object.assign(it, {text:t, sec:$('#li-s').value.trim() || 'Altro', note:$('#li-n').value.trim(), done:$('#li-d').checked});
+    const sec = $('#li-s').value === '__new' ? $('#li-s2').value.trim() : $('#li-s').value;
+    Object.assign(it, {text:t, sec:sec || 'Altro', note:$('#li-n').value.trim(), done:$('#li-d').checked});
     if (isNew) l.items.push(it);
     save(); closeSheet(); renderLists();
   };
